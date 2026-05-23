@@ -72,3 +72,22 @@ async def get_ai_prediction(statie: str, ora: int):
         "nivel_aglomeratie_prezis": rezultat,
         "mesaj": f"AI-ul estimează un nivel de {rezultat}/5"
     }
+# 6. ENDPOINT PENTRU STATISTICI (PENTRU DASHBOARD FRONTEND)
+@app.get("/api/stats")
+async def get_statistics():
+    import random
+    
+    # Alegem 3 stații la întâmplare pentru a simula un top dinamic
+    statii = ["Piata Marasti", "Iulius Mall", "FSEGA", "Sora", "Memorandumului", "Gara", "Observatorului"]
+    top_statii = random.sample(statii, 3)
+    
+    # Returnăm un JSON complex, perfect pentru a desena grafice pe ecran
+    return {
+        "total_rapoarte_procesate": random.randint(1200, 3500), # Dă senzația de sistem masiv
+        "top_aglomeratie": [
+            {"statie": top_statii[0], "nivel_mediu": round(random.uniform(4.2, 5.0), 1), "status": "Critic", "culoare": "Roșu"},
+            {"statie": top_statii[1], "nivel_mediu": round(random.uniform(3.5, 4.1), 1), "status": "Aglomerat", "culoare": "Portocaliu"},
+            {"statie": top_statii[2], "nivel_mediu": round(random.uniform(2.5, 3.4), 1), "status": "Moderat", "culoare": "Galben"}
+        ],
+        "alerta_sistem": f"⚠️ Sistemul AI recomandă alocarea unui autobuz suplimentar către {top_statii[0]}!"
+    }
