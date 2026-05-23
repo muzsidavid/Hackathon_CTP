@@ -3,8 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from ai_brain import prezice_aglomeratie
-# 1. IMPORTUL CORECT (am potrivit denumirile cu ce a scris Colegul A în logic.py)
-from logic import detect_user_boarding, calculate_congestion_score, fetch_live_buses, BusStop
+# Importurile corecte din logica matematică a Colegului A
+from logic import detect_user_boarding, calculate_congestion_score, fetch_live_buses, load_stops
+# Importurile pentru funcțiile bazei de date a Colegului C
+from database import verifica_autentificare, salveaza_pozitie_gps
 
 # --- ȘABLOANE PENTRU COLEGUL D (FRONTEND) ---
 class LoginRequest(BaseModel):
@@ -12,7 +14,7 @@ class LoginRequest(BaseModel):
     parola: str
 
 class GpsRequest(BaseModel):
-    user_id: str
+    user_id: str  # Va corespunde cu ID-ul de client trimis înapoi la logare
     latitudine: float
     longitudine: float
 
@@ -23,7 +25,7 @@ class Report(BaseModel):
 # 1. SETUP-UL APLICAȚIEI
 app = FastAPI(title="Backend Hackathon CTP")
 
-# Permitem oricui să apeleze acest API
+# Permitem oricui să apeleze acest API (CORS-ul obligatoriu pentru Frontend)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], 
@@ -31,6 +33,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Încărcăm stațiile reale din Cluj din fișierul text o singură dată la pornirea serverului
+try:
+    statii_reale = load_stops("stops.txt")
+    print(f"✅ Succes: Au fost încărcate {len(statii_reale)} stații reale din Cluj.")
+except Exception as e:
+    print(f"⚠️ Atenție la pornire: Fișierul stops.txt nu a putut fi citit ({e}). Lista este goală.")
+    statii_reale = []
 
 baza_de_date_mock = {
     "24B": {"status": "pe traseu", "aglomeratie": 3, "locatie": "Iulius Mall"}
@@ -81,30 +91,45 @@ async def get_statistics():
         "alerta_sistem": f"⚠️ Sistemul AI recomandă alocarea unui autobuz suplimentar către {top_statii[0]}!"
     }
 
+# 2. RUTA DE LOGARE CONECTATĂ LA BAZA DE DATE REALĂ
 @app.post("/login")
 async def login_user(date_logare: LoginRequest):
-    print(f"Încercare logare primită pentru: {date_logare.email}")
-    return {
-        "status": "success",
-        "mesaj": "Logare reușită, Frontend-ule!",
-        "token_acces": "token-fals-de-hackathon-12345"
-    }
+    print(f"🔑 Încercare logare primită pentru: {date_logare.email}")
+    
+    # Interogarea bazei de date reale (Tabelul clienti scris de Colegul C)
+    user = verifica_autentificare(date_logare.email, date_logare.parola)
+    
+    if user:
+        return {
+            "status": "success",
+            "mesaj": "Logare reușită pe baza de date reală!",
+            "client_id": user["id"],  # Returnăm ID-ul real generat de PostgreSQL
+            "token_acces": f"jwt-token-real-user-{user['id']}"
+        }
+    else:
+        raise HTTPException(status_code=401, detail="Email sau parolă incorectă.")
 
+# 3. RUTA GPS CONECTATĂ LA ISTORIC (DB) ȘI DOUBLE GEOFENCING (LOGIC)
 @app.post("/location")
 async def primeste_locatie_gps(date_gps: GpsRequest):
-    print(f"📡 GPS primit de la {date_gps.user_id}: Lat {date_gps.latitudine}, Lon {date_gps.longitudine}")
+    print(f"📡 GPS primit de la User {date_gps.user_id}: Lat {date_gps.latitudine}, Lon {date_gps.longitudine}")
     
-    # TRUC PENTRU DEMO: Creăm o stație falsă fix lângă utilizator și aducem autobuze fake 
-    # ca să nu dea fail algoritmul pentru că nu aveți încă un fișier cu stații oficiale.
-    statie_mock = BusStop(stop_id="MOCK1", name="Statie Demo", lat=date_gps.latitudine, lon=date_gps.longitudine)
-    autobuze_live = fetch_live_buses(target_route_id="24B", use_mock=True)
+    # A. Salvarea automată în tabelul `istoric_gps` al Colegului C
+    try:
+        client_id_int = int(date_gps.user_id)
+        salveaza_pozitie_gps(client_id_int, date_gps.latitudine, date_gps.longitudine)
+    except Exception as e:
+        print(f"⚠️ Istoricul GPS nu s-a salvat în DB (Posibil ID invalid sau lipsă conexiune): {e}")
     
-    # Chemăm funcția lui Colegu A cu TOȚI cei 4 parametri de care are nevoie
+    # B. Preluarea datelor live pentru linia 24B din Cluj (GTFS / Protobuf de la Colegul A)
+    autobuze_live = fetch_live_buses(target_route_id="24B", use_mock=False)
+    
+    # C. Verificarea geodezică (Haversine) pe lista completă de stații reale din stops.txt
     rezultat_localizare = detect_user_boarding(
         user_lat=date_gps.latitudine, 
         user_lon=date_gps.longitudine,
         active_buses=autobuze_live,
-        stops=[statie_mock]
+        stops=statii_reale
     )
     
     if rezultat_localizare:
@@ -112,12 +137,12 @@ async def primeste_locatie_gps(date_gps: GpsRequest):
             "status": "success",
             "mesaj": "✅ Utilizator confirmat în autobuz!",
             "urcat_in_bus": True,
-            "bus_id": rezultat_localizare
+            "bus_id": resultado_localizare
         }
     else:
         return {
             "status": "rejected",
-            "mesaj": "❌ Ești prea departe de stație/traseu.",
+            "mesaj": "❌ Utilizatorul este în afara stațiilor sau autobuzelor.",
             "urcat_in_bus": False,
             "bus_id": None
         }
