@@ -7,6 +7,7 @@ from ai_brain import prezice_aglomeratie
 from logic import detect_user_boarding, calculate_congestion_score, fetch_live_buses, load_stops
 # Importurile pentru funcțiile bazei de date a Colegului C
 from database import verifica_autentificare, salveaza_pozitie_gps
+from database import verifica_autentificare, salveaza_pozitie_gps, creeaza_client
 
 # --- ȘABLOANE PENTRU COLEGUL D (FRONTEND) ---
 class LoginRequest(BaseModel):
@@ -90,6 +91,16 @@ async def get_statistics():
         ],
         "alerta_sistem": f"⚠️ Sistemul AI recomandă alocarea unui autobuz suplimentar către {top_statii[0]}!"
     }
+
+@app.post("/register")
+async def register_user(date_inregistrare: LoginRequest):
+    print(f"📝 Încercare creare cont pentru: {date_inregistrare.email}")
+    rezultat = creeaza_client(date_inregistrare.email, date_inregistrare.parola)
+
+    if rezultat is not None:
+        return {"status": "success", "mesaj": "Cont creat cu succes!"}
+    else:
+        raise HTTPException(status_code=400, detail="Eroare la creare. Posibil email deja existent.")
 
 # 2. RUTA DE LOGARE CONECTATĂ LA BAZA DE DATE REALĂ
 @app.post("/login")
