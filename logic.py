@@ -7,6 +7,10 @@ from geopy.distance import great_circle
 import csv
 
 # 1. Pydantic Schemas
+class UserSession(BaseModel):
+    user_id: str
+    assigned_vehicle_id: Optional[str] = None
+    last_seen: datetime
 
 class BusLocation(BaseModel):
     vehicle_id: str
@@ -182,20 +186,25 @@ def calculate_congestion_score(
         "congestion_percentage": round(avg, 2),
         "status_color": status_color
     }
+def count_active_passengers(
+    target_vehicle_id: str, 
+    all_sessions: List[UserSession], 
+    max_idle_minutes: int = 15
+) -> int:
+    """
+    Numără câți utilizatori sunt validați în acest moment în autobuzul specificat.
+    Elimină automat utilizatorii care nu au mai trimis semnal GPS (au coborât/au închis app).
+    """
+    now = datetime.now(timezone.utc)
+    active_count = 0
+    
+    for session in all_sessions:
+        # 1. Verificăm dacă utilizatorul este mapat pe autobuzul nostru
+        if session.assigned_vehicle_id == target_vehicle_id:
+            # 2. Verificăm dacă sesiunea lui e încă proaspătă (să nu fi coborât acum o oră)
+            dt_minutes = (now - session.last_seen).total_seconds() / 60
+            if dt_minutes <= max_idle_minutes:
+                active_count += 1
+                
+    return active_count
 
-#====================
-# Exemplu stops.txt:
-#
-# stop_id,stop_name,stop_lat,stop_lon
-# MMR1,Piata Memorandumului,46.770439,23.589924
-# AST1,Piata Avram Iancu,46.771210,23.594852
-# DRM1,Drama Cluj,46.764900,23.588200
-
-#====================
-# requirements.txt:
-#
-# pydantic
-# geopy
-# gtfs-realtime-bindings
-# requests
-#

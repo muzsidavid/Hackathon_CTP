@@ -1,0 +1,4 @@
+pydantic
+geopy
+gtfs-realtime-bindings
+requests

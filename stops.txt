@@ -1,0 +1,4 @@
+stop_id,stop_name,stop_lat,stop_lon
+MMR1,Piata Memorandumului,46.770439,23.589924
+AST1,Piata Avram Iancu,46.771210,23.594852
+DRM1,Drama Cluj,46.764900,23.588200
