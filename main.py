@@ -2,9 +2,29 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from ai_brain import prezice_aglomeratie
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware 
+
+# --- ȘABLOANE PENTRU COLEGUL D (FRONTEND) ---
+class LoginRequest(BaseModel):
+    email: str
+    parola: str
+
+class GpsRequest(BaseModel):
+    user_id: str
+    latitudine: float
+    longitudine: float
 
 # 1. SETUP-UL APLICAȚIEI
 app = FastAPI(title="Backend Hackathon CTP")
+# Permitem oricui să apeleze acest API (Esențial pentru a nu bloca Frontend-ul)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Permite conexiuni de pe orice IP/telefon
+    allow_credentials=True,
+    allow_methods=["*"],  # Permite orice metodă (GET, POST etc.)
+    allow_headers=["*"],  # Permite orice tip de date
+)
 
 # Configurare CORS (OBLIGATORIU ca să nu crape când frontend-ul Colegului D face request-uri)
 app.add_middleware(
@@ -90,4 +110,34 @@ async def get_statistics():
             {"statie": top_statii[2], "nivel_mediu": round(random.uniform(2.5, 3.4), 1), "status": "Moderat", "culoare": "Galben"}
         ],
         "alerta_sistem": f"⚠️ Sistemul AI recomandă alocarea unui autobuz suplimentar către {top_statii[0]}!"
+    }
+# --- RUTELE LUI COLEGUL B (API) ---
+
+# 1. Rută pentru Logare (POST /login)
+@app.post("/login")
+async def login_user(date_logare: LoginRequest):
+    # Aici intervine Colegul C (Baza de Date) ca să verifice parola.
+    # Până face el codul, noi returnăm un token fals ca să meargă Frontend-ul:
+    
+    print(f"Încercare logare primită pentru: {date_logare.email}")
+    
+    return {
+        "status": "success",
+        "mesaj": "Logare reușită, Frontend-ule!",
+        "token_acces": "token-fals-de-hackathon-12345"
+    }
+
+# 2. Rută pentru Date GPS (POST /location)
+@app.post("/location")
+async def primeste_locatie_gps(date_gps: GpsRequest):
+    # Aici vei chema funcția lui Colegul A: detect_urcare(lat, lon)
+    # Și apoi îi vei da datele lui Colegul C să le salveze.
+    
+    print(f"GPS primit de la {date_gps.user_id}: Lat {date_gps.latitudine}, Lon {date_gps.longitudine}")
+    
+    # Returnăm un răspuns de succes către Colegul D
+    return {
+        "status": "success",
+        "mesaj": "Coordonate prinse cu succes de Backend!",
+        "urcat_in_bus": True # Răspuns simulat de la Colegul A
     }
