@@ -2,3 +2,13 @@ pydantic
 geopy
 gtfs-realtime-bindings
 requests
+pydantic
+geopy
+gtfs-realtime-bindings
+requests
+pandas
+numpy
+scikit-learn
+fastapi
+uvicorn
+supabase
