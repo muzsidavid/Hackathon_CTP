@@ -137,7 +137,7 @@ async def primeste_locatie_gps(date_gps: GpsRequest):
             "status": "success",
             "mesaj": "✅ Utilizator confirmat în autobuz!",
             "urcat_in_bus": True,
-            "bus_id": resultado_localizare
+            "bus_id": rezultat_localizare
         }
     else:
         return {
