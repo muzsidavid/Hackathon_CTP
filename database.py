@@ -11,7 +11,7 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 def creeaza_client(email: str, parola_hash: str):
     try:
         response = supabase.table("clienti").insert({
-            "e-mail": email,
+            "email": email,
             "parola_hash": parola_hash
         }).execute()
         return response.data
@@ -21,7 +21,7 @@ def creeaza_client(email: str, parola_hash: str):
 
 def get_client_by_email(email: str):
     try:
-        response = supabase.table("clienti").select("*").eq("e-mail", email).execute()
+        response = supabase.table("clienti").select("*").eq("email", email).execute()
         if len(response.data) > 0:
             return response.data[0]
         return None
@@ -35,7 +35,7 @@ def verifica_autentificare(email: str, parola: str):
         return None
     if client.get("parola_hash") != parola:
         return None
-    return {"id": client["id"], "email": client.get("e-mail", email)}
+    return {"id": client["id"], "email": client.get("email", email)}
 
 # 3. FUNCȚII PENTRU ISTORIC GPS
 def salveaza_gps(client_id: int, lat: float, lon: float, viteza: float = None):
