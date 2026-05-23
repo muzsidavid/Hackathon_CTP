@@ -2,6 +2,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from ai_brain import prezice_aglomeratie
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware 
 
 # --- ȘABLOANE PENTRU COLEGUL D (FRONTEND) ---
 class LoginRequest(BaseModel):
@@ -15,6 +17,14 @@ class GpsRequest(BaseModel):
 
 # 1. SETUP-UL APLICAȚIEI
 app = FastAPI(title="Backend Hackathon CTP")
+# Permitem oricui să apeleze acest API (Esențial pentru a nu bloca Frontend-ul)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Permite conexiuni de pe orice IP/telefon
+    allow_credentials=True,
+    allow_methods=["*"],  # Permite orice metodă (GET, POST etc.)
+    allow_headers=["*"],  # Permite orice tip de date
+)
 
 # Configurare CORS (OBLIGATORIU ca să nu crape când frontend-ul Colegului D face request-uri)
 app.add_middleware(
