@@ -11,4 +11,3 @@ numpy
 scikit-learn
 fastapi
 uvicorn
-mama
