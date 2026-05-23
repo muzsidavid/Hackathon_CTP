@@ -1,13 +1,13 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+import bcrypt
 
 from ai_brain import prezice_aglomeratie
 # Importurile corecte din logica matematică a Colegului A
 from logic import detect_user_boarding, calculate_congestion_score, fetch_live_buses, load_stops
 # Importurile pentru funcțiile bazei de date a Colegului C
-from database import verifica_autentificare, salveaza_pozitie_gps
-from database import verifica_autentificare, salveaza_pozitie_gps, creeaza_client
+from database import get_client_by_email, salveaza_pozitie_gps, creeaza_client
 
 # --- ȘABLOANE PENTRU COLEGUL D (FRONTEND) ---
 class LoginRequest(BaseModel):
@@ -95,10 +95,15 @@ async def get_statistics():
 @app.post("/register")
 async def register_user(date_inregistrare: LoginRequest):
     print(f"📝 Încercare creare cont pentru: {date_inregistrare.email}")
-    rezultat = creeaza_client(date_inregistrare.email, date_inregistrare.parola)
+    
+    # 🔒 MAGIA DE SECURITATE: Criptăm parola înainte să o dăm bazei de date!
+    parola_criptata = bcrypt.hashpw(date_inregistrare.parola.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    
+    # Salvăm în Supabase hash-ul (parola criptată), nu parola în clar
+    rezultat = creeaza_client(date_inregistrare.email, parola_criptata)
 
     if rezultat is not None:
-        return {"status": "success", "mesaj": "Cont creat cu succes!"}
+        return {"status": "success", "mesaj": "Cont creat și securizat cu succes!"}
     else:
         raise HTTPException(status_code=400, detail="Eroare la creare. Posibil email deja existent.")
 
@@ -107,13 +112,14 @@ async def register_user(date_inregistrare: LoginRequest):
 async def login_user(date_logare: LoginRequest):
     print(f"🔑 Încercare logare primită pentru: {date_logare.email}")
     
-    # Interogarea bazei de date reale (Tabelul clienti scris de Colegul C)
-    user = verifica_autentificare(date_logare.email, date_logare.parola)
+    # 1. Căutăm clientul în Supabase doar după email
+    user = get_client_by_email(date_logare.email)
     
-    if user:
+    # 2. 🔒 Verificăm matematic dacă parola introdusă acum se potrivește cu Hash-ul din baza de date
+    if user and bcrypt.checkpw(date_logare.parola.encode('utf-8'), user["parola_hash"].encode('utf-8')):
         return {
             "status": "success",
-            "mesaj": "Logare reușită pe baza de date reală!",
+            "mesaj": "Logare reușită (Parolă verificată criptografic)!",
             "client_id": user["id"],  # Returnăm ID-ul real generat de PostgreSQL
             "token_acces": f"jwt-token-real-user-{user['id']}"
         }
