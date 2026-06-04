@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart CTP Cluj</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="authScreen" class="auth-wrap">
+      <section class="auth-card">
+        <p class="brand-label">SMART CTP CLUJ</p>
+        <h1 id="authTitle">Sign in</h1>
+        <p id="authSubtitle">Conecteaza-te pentru monitorizarea live a transportului.</p>
+
+        <div class="toggle-wrap">
+          <button id="signInModeBtn" class="toggle-btn active" type="button">Sign in</button>
+          <button id="registerModeBtn" class="toggle-btn" type="button">Register</button>
+        </div>
+
+        <div class="social-buttons">
+          <button type="button" disabled>Continua cu Google (demo)</button>
+          <button type="button" disabled>Continua cu Apple (demo)</button>
+        </div>
+
+        <div class="divider"><span>SAU EMAIL</span></div>
+
+        <form id="authForm" class="form-stack">
+          <input id="displayNameInput" type="text" placeholder="Nume afisat" />
+          <input id="authEmail" type="email" placeholder="Email" required />
+          <input id="authPassword" type="password" placeholder="Parola" required />
+          <button id="authSubmitBtn" type="submit">Sign in</button>
+        </form>
+        <p id="authError" class="error-text"></p>
+      </section>
+    </div>
+
+    <main id="appRoot" class="app hidden">
+      <header class="header panel">
+        <div>
+          <p class="brand-label">SMART CTP CLUJ</p>
+          <h2>Monitorizare transport public</h2>
+        </div>
+        <div class="header-actions">
+          <span id="backendBadge" class="badge warning">BACKEND CHECK</span>
+          <button id="logoutBtn" type="button" class="btn-light">Logout</button>
+        </div>
+      </header>
+
+      <p id="globalError" class="alert error hidden"></p>
+      <p id="globalNotice" class="alert success hidden"></p>
+
+      <div class="layout">
+        <aside class="sidebar panel">
+          <p class="menu-title">MENIU</p>
+          <button class="menu-btn active" data-section="overview">Overview</button>
+          <button class="menu-btn" data-section="map">Harta Live</button>
+          <button class="menu-btn" data-section="predictii">Predictii AI</button>
+          <button class="menu-btn" data-section="rapoarte">Rapoarte</button>
+          <button class="menu-btn" data-section="cont">Cont</button>
+        </aside>
+
+        <section class="content" id="contentRoot">
+          <section id="section-overview" class="section-block">
+            <div class="kpi-grid">
+              <article class="panel kpi"><p>AUTOBUZE LIVE</p><h3 id="kpiBuses">0</h3></article>
+              <article class="panel kpi"><p>RAPOARTE PROCESATE</p><h3 id="kpiReports">-</h3></article>
+              <article class="panel kpi"><p>TOP AGLOMERATIE</p><h3 id="kpiTop">-</h3></article>
+              <article class="panel kpi"><p>ULTIMA SINCRONIZARE</p><h3 id="kpiSync">--:--:--</h3></article>
+            </div>
+            <div class="map-and-side">
+              <div id="map" class="panel map"></div>
+              <div class="stack">
+                <article class="panel"><h4>ALERTA SISTEM</h4><p id="systemAlert">Se incarca...</p></article>
+                <article class="panel"><h4>TOP AGLOMERATIE LIVE</h4><div id="topList"></div></article>
+                <article class="panel"><h4>ACTIVITY FEED</h4><div id="activityFeed"></div></article>
+              </div>
+            </div>
+          </section>
+
+          <section id="section-map" class="section-block hidden">
+            <article class="panel control-row">
+              <input id="routeInput" value="TOP6" placeholder="Linie (ex: TOP6, 24B)" />
+              <button id="refreshMapBtn" type="button">Refresh live</button>
+              <div class="route-presets">
+                <button class="preset-route" data-route="TOP6" type="button">Top 6 Cluj</button>
+                <button class="preset-route" data-route="24B" type="button">24B</button>
+                <button class="preset-route" data-route="25" type="button">25</button>
+                <button class="preset-route" data-route="30" type="button">30</button>
+                <button class="preset-route" data-route="35" type="button">35</button>
+                <button class="preset-route" data-route="5" type="button">5</button>
+                <button class="preset-route" data-route="9" type="button">9</button>
+              </div>
+            </article>
+            <div id="mapMirror" class="panel map hidden"></div>
+            <p class="note">Harta principala din Overview afiseaza deja datele live.</p>
+          </section>
+
+          <section id="section-predictii" class="section-block hidden">
+            <article class="panel form-card">
+              <h4>Predictie AI</h4>
+              <input id="predictStation" value="FSEGA" placeholder="Statie" />
+              <input id="predictHour" type="number" min="0" max="23" value="8" placeholder="Ora" />
+              <button id="predictBtn" type="button">Ruleaza predictie</button>
+            </article>
+          </section>
+
+          <section id="section-rapoarte" class="section-block hidden">
+            <div class="two-cols">
+              <article class="panel form-card">
+                <h4>Raport aglomeratie</h4>
+                <input id="reportStation" value="Iulius Mall" placeholder="Statie" />
+                <input id="reportLevel" type="number" min="1" max="5" value="3" placeholder="Nivel 1-5" />
+                <button id="reportBtn" type="button">Trimite raport</button>
+              </article>
+              <article class="panel form-card">
+                <h4>Locatie utilizator</h4>
+                <input id="gpsUserId" value="1" placeholder="User ID" />
+                <input id="gpsLat" type="number" step="any" value="46.7712" placeholder="Latitudine" />
+                <input id="gpsLon" type="number" step="any" value="23.5900" placeholder="Longitudine" />
+                <button id="gpsBtn" type="button">Trimite locatie</button>
+                <button id="gpsAutoBtn" type="button" class="btn-light">Porneste locatie live</button>
+              </article>
+            </div>
+          </section>
+
+          <section id="section-cont" class="section-block hidden">
+            <div class="two-cols">
+              <article class="panel">
+                <h4>Profil utilizator</h4>
+                <p id="profileClient">Client ID: -</p>
+                <p id="profileEmail">Email: -</p>
+                <p id="profileLocation">Locatie live: Inactiva</p>
+                <p id="profileCoords">Coordonate: nedefinite</p>
+                <p id="profileBackend">Backend: http://localhost:8000</p>
+              </article>
+              <article class="panel form-card">
+                <h4>Lookup autobuz</h4>
+                <input id="busLookupInput" value="24B" placeholder="Bus ID" />
+                <button id="busLookupBtn" type="button">Lookup</button>
+              </article>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>
